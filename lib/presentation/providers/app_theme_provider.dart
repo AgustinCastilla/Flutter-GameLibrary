@@ -1,5 +1,5 @@
 
-import 'package:parcial_1/core/theme/app_theme.dart';
+/*import 'package:parcial_1/core/theme/app_theme.dart';
 import 'package:flutter_riverpod/legacy.dart';
 
 final appThemeProvider = StateNotifierProvider<AppThemeNotifier, AppTheme>((
@@ -19,3 +19,4 @@ class AppThemeNotifier extends StateNotifier<AppTheme> {
     state = state.copyWith(isDark: isDark);
   }
 }
+*/

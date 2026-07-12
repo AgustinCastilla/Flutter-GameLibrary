@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -9,7 +10,7 @@ class DrawerMenu extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
 
-    final user = ref.watch(appUserProvider);
+    //final localUser = ref.watch(appUserProvider);
     final colorScheme = Theme.of(context).colorScheme;
 
     return Drawer(
@@ -29,7 +30,7 @@ class DrawerMenu extends ConsumerWidget {
                   fit: BoxFit.cover,
                 ),
                 const SizedBox(height: 10),
-                Text(user.name),
+                Text(ref.watch(appUserProvider.notifier).getDisplayName()),
               ],
             ),
           ),
@@ -39,6 +40,13 @@ class DrawerMenu extends ConsumerWidget {
             onTap: () {
               context.go('home');
             }
+          ),
+          ListTile(
+            title: const Text('Noticias'),
+            leading: const Icon(Icons.newspaper),
+            onTap: () {
+                context.go('/news');
+            },
           ),
           ListTile(
             title: const Text('Cuenta'),
@@ -57,8 +65,10 @@ class DrawerMenu extends ConsumerWidget {
           ListTile(
             title: const Text('Cerrar sesión'),
             leading: const Icon(Icons.exit_to_app),
-            onTap: () {
-              ref.watch(appUserProvider.notifier).update(name: '', password: '', status: 'logout');
+            onTap: () async {
+              await FirebaseAuth.instance.signOut();
+              ref.watch(appUserProvider.notifier).logout();
+              if (!context.mounted) return;
               context.go('login');
             },
           ),

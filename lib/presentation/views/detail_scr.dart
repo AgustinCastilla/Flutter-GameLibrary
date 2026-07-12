@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:parcial_1/core/database/database_helper.dart';
 import 'package:parcial_1/models/game.dart';
+//import 'package:parcial_1/models/local_user.dart';
 import 'package:parcial_1/models/user_game.dart';
 import 'package:parcial_1/presentation/providers/app_user_provider.dart';
 //import 'package:parcial_1/presentation/widgets/drawer_menu.dart';
@@ -47,7 +48,7 @@ class _DetailScrState extends ConsumerState<DetailScr> {
   @override
   Widget build(BuildContext context) {
     
-    final user = ref.watch(appUserProvider);
+    final localUser = ref.watch(appUserProvider);
     //final userGame = user.games!.firstWhere((element) => element.gameId == game?.id);
     //final userGame = user.getUserGameByGameId(game!.id);
     
@@ -57,24 +58,24 @@ class _DetailScrState extends ConsumerState<DetailScr> {
       ),
 
       body: (game != null)
-        ? _DetailView(game: game!, userGame: user.getUserGameByGameId(game!.id!))
+        ? _DetailView(game: game!, userGame: localUser.getUserGameByGameId(game!.id!))
         //: const Text('Cargando...'),
         : const CircularProgressIndicator(),
 
       floatingActionButton: (game != null)
         ? FloatingActionButton(
-          child: user.hasGame(game!.id!)
+          child: localUser.hasGame(game!.id!)
             ? const Icon(Icons.mode)
             : const Icon(Icons.add),
           onPressed: () async {
             //context.push('/add/${game!.id}');
-            if(user.hasGame(game!.id!))
+            if(localUser.hasGame(game!.id!))
             {
-              context.push('/edit/${user.getUserGameByGameId(game!.id!)?.id}');
+              context.push('/edit/${game!.id!}');
             }
             else
             {
-              if(user.id == null) {
+              if(localUser.user == null) {
                 showDialog(
                   context: context,
                   builder: (_) => AlertDialog(
@@ -94,8 +95,7 @@ class _DetailScrState extends ConsumerState<DetailScr> {
               }
               showSnackBar(context, 'Juego agregado y guardado!', 3000);
               UserGame userGame = UserGame(
-                id: 0,
-                userId: user.id!,
+                userId: localUser.user!.uid,
                 gameId: game!.id!,
                 completed: false,
                 achievements: false,
@@ -103,9 +103,10 @@ class _DetailScrState extends ConsumerState<DetailScr> {
                 liked: false,
                 disliked: false
               );
-              int key = await ref.read(appUserProvider.notifier).addGame(userGame);
+              //int key = await ref.read(appUserProvider.notifier).addGame(userGame);
+              ref.read(appUserProvider.notifier).addGame(userGame);
               if(!context.mounted) return;
-              context.push('/edit/$key');
+              context.push('/edit/${userGame.gameId}');
             }
           },
         )

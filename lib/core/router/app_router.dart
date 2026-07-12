@@ -1,12 +1,14 @@
 
 import 'package:go_router/go_router.dart';
-import 'package:parcial_1/presentation/screens/edit_game_scr.dart';
-import 'package:parcial_1/presentation/screens/detail_scr.dart';
-import 'package:parcial_1/presentation/screens/home_scr.dart';
-import 'package:parcial_1/presentation/screens/loading_scr.dart';
-import 'package:parcial_1/presentation/screens/login_scr.dart';
-import 'package:parcial_1/presentation/screens/profile_scr.dart';
-import 'package:parcial_1/presentation/screens/settings_scr.dart';
+import 'package:parcial_1/presentation/views/edit_game_scr.dart';
+import 'package:parcial_1/presentation/views/detail_scr.dart';
+import 'package:parcial_1/presentation/views/home_scr.dart';
+import 'package:parcial_1/presentation/views/loading_scr.dart';
+import 'package:parcial_1/presentation/views/login_scr.dart';
+import 'package:parcial_1/presentation/views/news_list_scr.dart';
+import 'package:parcial_1/presentation/views/profile_scr.dart';
+import 'package:parcial_1/presentation/views/register_scr.dart';
+import 'package:parcial_1/presentation/views/settings_scr.dart';
 
 final GoRouter appRouter = GoRouter(
   initialLocation: '/login',
@@ -15,8 +17,8 @@ final GoRouter appRouter = GoRouter(
       path: '/edit/:id',
       builder: (context, state) {
         final stringId = state.pathParameters['id'];
-        final userGameId = int.tryParse(stringId ?? '') ?? 0;
-        return EditGameScr(userGameId: userGameId);
+        final gameId = int.tryParse(stringId ?? '') ?? 0;
+        return EditGameScr(gameId: gameId);
       }
     ),
     GoRoute(
@@ -27,6 +29,8 @@ final GoRouter appRouter = GoRouter(
     ),
     GoRoute(path: '/home', builder: (context, state) => HomeScr()),
     GoRoute(path: '/login', builder: (context, state) => LoginScr()),
+    GoRoute(path: '/register', builder: (context, state) => RegisterScr()),
+    GoRoute(path: '/news', builder: (context, state) => NewsScr()),
     GoRoute(path: '/profile', builder: (context, state) => const ProfileScr()),
     GoRoute(path: '/settings', builder: (context, state) => const SettingsScr()),
     GoRoute(path: '/loading', builder: (context, state) => const LoadingScr()),

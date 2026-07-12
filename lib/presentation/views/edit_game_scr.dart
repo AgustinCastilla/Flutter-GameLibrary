@@ -5,9 +5,9 @@ import 'package:parcial_1/presentation/providers/app_user_provider.dart';
 import 'package:parcial_1/presentation/widgets/snack_bar.dart';
 
 class EditGameScr extends ConsumerStatefulWidget {
-  const EditGameScr({super.key, required this.userGameId});
+  const EditGameScr({super.key, required this.gameId});
 
-  final int userGameId;
+  final int gameId;
 
   @override
   ConsumerState<EditGameScr> createState() => _EditGameScrState();
@@ -25,7 +25,8 @@ class _EditGameScrState extends ConsumerState<EditGameScr> {
   void initState() {
     super.initState();
 
-    final userGame = ref.read(appUserProvider).getUserGameById(widget.userGameId);
+    //final userGame = ref.read(appUserProvider).getUserGameByIndex(widget.userGameIndex);
+    final userGame = ref.read(appUserProvider).getUserGameByGameId(widget.gameId);
     if (userGame != null) {
       completed = userGame.completed;
       achievements = userGame.achievements;
@@ -37,7 +38,8 @@ class _EditGameScrState extends ConsumerState<EditGameScr> {
   @override
   Widget build(BuildContext context) {
 
-    final userGame = ref.read(appUserProvider).getUserGameById(widget.userGameId);
+    //final userGame = ref.read(appUserProvider).getUserGameByIndex(widget.userGameIndex);
+    final userGame = ref.read(appUserProvider).getUserGameByGameId(widget.gameId);
     //final textStyle = Theme.of(context).textTheme;
 
     return PopScope(
@@ -161,7 +163,7 @@ class _EditGameScrState extends ConsumerState<EditGameScr> {
                             actions: <Widget>[
                               FilledButton(
                                 onPressed: () { 
-                                  ref.read(appUserProvider.notifier).removeGame(userGame.id);
+                                  ref.read(appUserProvider.notifier).removeGame(userGame.gameId);
                                   showSnackBar(context, 'Juego eliminado!', 3000);
                                   context.pop();
                                   context.pop();

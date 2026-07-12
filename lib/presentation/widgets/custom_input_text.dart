@@ -47,7 +47,7 @@ class _CustomInputTextState extends State<CustomInputText> {
         decoration: InputDecoration(
           suffixIcon: widget.canBeHided ? IconButton(
             onPressed: () { setState( () { hiddenText = !hiddenText; }); },
-            icon: hiddenText ? Icon(Icons.visibility) : Icon(Icons.visibility_off)
+            icon: hiddenText ? Icon(Icons.visibility_off) : Icon(Icons.visibility)
           ) : null,
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
           contentPadding: widget.contentPadding,
@@ -59,40 +59,3 @@ class _CustomInputTextState extends State<CustomInputText> {
     );
   }
 }
-
-/*
-Widget customInputText({
-  String? label,
-  bool canBeHided = false,
-  int? maxLength,
-  String? hintText,
-  String? errorText,
-  bool? enabled,
-  TextEditingController? controller,
-  })
-{
-
-  bool hidenText = true;
-
-  return Padding(
-    padding: const EdgeInsets.all(8.0),
-    child: TextField(
-      obscureText: canBeHided && hidenText,
-      maxLength: maxLength,
-      enabled: enabled,
-      controller: controller,
-      decoration: InputDecoration(
-        suffixIcon: canBeHided ? IconButton(
-          onPressed: () { hidenText = !hidenText; },
-          icon: hidenText ? Icon(Icons.visibility) : Icon(Icons.visibility_off)
-        ) : null,
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-        contentPadding: EdgeInsets.all(10),
-        labelText: label,
-        hintText: hintText,
-        errorText: errorText,
-      ),
-    ),
-  );
-}
-*/

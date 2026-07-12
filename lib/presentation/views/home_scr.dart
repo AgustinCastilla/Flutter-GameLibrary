@@ -4,7 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:parcial_1/core/database/database_helper.dart';
 //import 'package:parcial_1/core/theme/app_theme.dart';
 import 'package:parcial_1/models/game.dart';
-import 'package:parcial_1/models/user.dart';
+import 'package:parcial_1/models/local_user.dart';
+import 'package:parcial_1/presentation/providers/app_localconfig_provider.dart';
 //import 'package:parcial_1/presentation/providers/app_theme_provider.dart';
 import 'package:parcial_1/presentation/providers/app_user_provider.dart';
 import 'package:parcial_1/presentation/widgets/drawer_menu.dart';
@@ -50,8 +51,9 @@ class _HomeViewState extends ConsumerState<HomeScr> {
   @override
   Widget build(BuildContext context) {
 
-    final user = ref.watch(appUserProvider);
-    final gamesPerPage = user.listMaxShown;
+    final localUser = ref.watch(appUserProvider);
+    final localConfig = ref.watch(appConfigProvider);
+    final gamesPerPage = localConfig.listPaging;
       pagesCount = (gameCount / gamesPerPage).ceil();
     
     final colorScheme = Theme.of(context).colorScheme;
@@ -68,8 +70,7 @@ class _HomeViewState extends ConsumerState<HomeScr> {
           final startListIndex = (actualPage - 1) * gamesPerPage;
           return _HomeItem(
             game: games[startListIndex + index],
-            //userGames: userGames,
-            user: user,
+            localUser: localUser,
             accentColor: accentColor,
           );
         }
@@ -112,18 +113,18 @@ class _HomeItem extends StatelessWidget {
     super.key,
     required this.game,
     //required this.userGames,
-    required this.user,
+    required this.localUser,
     required this.accentColor,
   });
 
   final Game game;
-  final User user;
+  final LocalUser localUser;
   //final List<UserGame> userGames;
   final Color accentColor;
 
   @override
   Widget build(BuildContext context) {
-    
+
     //final textStyle = Theme.of(context).textTheme;
 
     if(game.id == null) return Text('Error in game.id of game: ${game.name}');
@@ -154,13 +155,13 @@ class _HomeItem extends StatelessWidget {
             spacing: 12,
             children: <Widget>[
               //?(userGames.any((userGame) => (userGame.gameId == game.id && userGame.favorite)))
-              ? (user.hasGameFavorite(game.id!))
+              ? (localUser.hasGameFavorite(game.id!))
                 ? const Icon(Icons.star)
                 : null,
               const Icon(Icons.arrow_forward_ios),
             ],
           ),
-          tileColor: (user.hasGame(game.id!))
+          tileColor: (localUser.hasGame(game.id!))
           ? accentColor
           : null,
         ),

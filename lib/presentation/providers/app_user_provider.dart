@@ -1,121 +1,310 @@
+import 'dart:io';
+
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:parcial_1/models/user.dart';
+import 'package:parcial_1/models/local_user.dart';
 import 'package:parcial_1/models/user_game.dart';
-import 'package:parcial_1/core/database/database_helper.dart';
+//import 'package:parcial_1/core/database/database_helper.dart';
 
 final appUserProvider =
-    NotifierProvider<AppUserNotifier, User>(
+    NotifierProvider<AppUserNotifier, LocalUser>(
   AppUserNotifier.new,
 );
 
-class AppUserNotifier extends Notifier<User> {
+class AppUserNotifier extends Notifier<LocalUser> {
 
-  final dbHelper = DatabaseHelper();
+  //final dbHelper = DatabaseHelper();
 
   @override
-  User build() {
-    return User(
-      //id: 0,
-      name: 'defaultusername',
-      password: 'contrasenia',
-      listMaxShown: 10,
-      status: 'logout',
+  LocalUser build() {
+    return LocalUser(
+      user: null,
+      age: 18,
+      games: null,
     );
   }
 
-  void setUser(User user) {
-    state = user;
+  void localLogin(User user) async {
+
+    final db = FirebaseFirestore.instance;
+    final baseRef = db.collection("userData").doc(user.uid);
+
+    final userRef = baseRef.withConverter(
+      fromFirestore: LocalUser.fromFirestore,
+      toFirestore: (LocalUser user, _) => user.toFirestore(),
+    );
+    final docSnap = await userRef.get();
+    final localUser = docSnap.data();
+    if (localUser != null) {
+      final gamesRef = baseRef.collection("games").withConverter<UserGame>(
+        fromFirestore: UserGame.fromFirestore,
+        toFirestore: (game, _) => game.toFirestore(),
+      );
+      final gamesSnapshot = await gamesRef.get();
+      final games = gamesSnapshot.docs
+        .map((doc) => doc.data())
+        .toList();
+
+      state = localUser;
+      state = localUser.copyWith(
+        user: user,
+        games: games,
+      );
+    } else {
+      final docRef = db.collection("userData").withConverter(
+        fromFirestore: LocalUser.fromFirestore,
+        toFirestore: (LocalUser localUser, options) => localUser.toFirestore(),
+      ).doc(user.uid);
+
+      LocalUser newUser = defaultLocalUser;
+      if(isLogedWithGoogle()) {
+        newUser.googleDefaultPhoto = user.photoURL;
+      }
+
+      await docRef.set(newUser);
+
+      print(' ----- TEST 10: "${user.photoURL}"');
+
+      state = newUser;
+      state = state.copyWith(
+        user: user,
+      );
+      print(' ----- TEST 11: "${state.googleDefaultPhoto}"');
+    }
+  
   }
 
-  /*void update(
-    int? id,
-    String name,
-    String password,
-    String status,
-  ) {
+  void logout() {
     state = state.copyWith(
-      id: id ?? state.id,
-      name: name,
-      password: password,
-      status: status,
-    );
-  }*/
-
-  void update({
-    int? id,
-    String? name,
-    String? password,
-    List<UserGame>? games,
-    int? iconIndex,
-    int? colorIndex,
-    int? darkMode,
-    int? listMaxShown,
-    String? status,
-  }) {
-    state = state.copyWith(
-      id: id ?? state.id,
-      name: name ?? state.name,
-      password: password ?? state.password,
-      games: games ?? state.games,
-      iconIndex: iconIndex ?? state.iconIndex,
-      colorIndex: colorIndex ?? state.colorIndex,
-      darkMode: darkMode ?? state.darkMode,
-      listMaxShown: listMaxShown ?? state.listMaxShown,
-      status: status ?? state.status,
+      user: null,
+      age: 18,
+      games: List.empty(),
     );
   }
 
-  void changeName(String name) {
-    state = state.copyWith(name: name);
+  bool isLogedWithGoogle() {
+    if(state.user == null) return false;
+    return (state.user!.providerData.any((info) => info.providerId == 'google.com'));
   }
 
-  void changePaging(int value) {
-    state = state.copyWith(listMaxShown: value);
-    dbHelper.updateUser(state);
+  bool updatePassword(String password) {
+    if(state.user == null) return false;
+    if(password.isEmpty) return false;
+    state.user!.updatePassword(password);
+    return true;
   }
 
-  void changeColor(int value) {
-    state = state.copyWith(colorIndex: value);
-    dbHelper.updateUser(state);
+  Future<bool> delete() async {
+    if(state.user == null) return false;
+
+    final db = FirebaseFirestore.instance;
+    final userRef = db
+      .collection("userData")
+      .withConverter(
+        fromFirestore: LocalUser.fromFirestore,
+        toFirestore: (LocalUser localUser, options) => localUser.toFirestore(),
+      )
+      .doc(state.user!.uid);
+    await userRef.delete();
+    await state.user!.delete();
+
+    return true;
   }
 
-  Future<int> changePassword(String password) async {
-    if(state.id == null) return 0;
-    state = state.copyWith(password: password);
-    return await dbHelper.updateUserPassword(state.id!, state.password);
+  String getDisplayName() {
+    if(state.user == null) {
+      return '(Sin nombre)';
+    } else if(state.user!.displayName == null) {
+      return '(Sin nombre)';
+    } else {
+      return state.user!.displayName!;
+    }
   }
 
-  Future<int> statusDelete() async {
-    if(state.id == null) return 0;
-    state = state.copyWith(status: 'deleted');
-    return await dbHelper.deleteUser(state);
+  Future<bool> changeDisplayName(String name) async {
+    if(state.user == null) return false;
+    if(name.isEmpty) return false;
+    await state.user!.updateDisplayName(name);
+    await state.user!.reload();
+    state.user = FirebaseAuth.instance.currentUser;
+    return true;
   }
 
-  Future<int> addGame(UserGame userGame) async {
+  bool changeAge(int age) {
+
+    if(state.user == null) return false;
+    state.age = age;
+
+    final db = FirebaseFirestore.instance;
+    final userRef = db
+      .collection("userData")
+      .withConverter(
+        fromFirestore: LocalUser.fromFirestore,
+        toFirestore: (LocalUser localUser, options) => localUser.toFirestore(),
+      )
+      .doc(state.user!.uid);
+    userRef.set(state);
+
+    return true;
+  }
+
+  Future<void> updatePhoto(File file) async {
+
+    if(state.user == null) return;
+
+    // Create a reference to Cloud location
+    final cloudPath = 'profile-pictures/${state.user!.uid}.jpg';
+    print(' ----- TEST 4: "$cloudPath"');
+
+    final storage = FirebaseStorage.instance;
+
+    print(' ----- TEST 4: "${storage.bucket}"');
+
+    // Create the file metadata
+    final metadata = SettableMetadata(contentType: "image/jpeg");
+
+    // Create a reference to the Firebase Storage bucket
+    final storageRef = FirebaseStorage.instance.ref();
+
+    // Upload file and metadata to the path
+    /*final uploadTask = storageRef
+        .child(cloudPath)
+        .putFile(file, metadata);
+
+    uploadTask.snapshotEvents.listen(
+      (snapshot) {
+        print(
+          "Estado: ${snapshot.state} "
+          "${snapshot.bytesTransferred}/${snapshot.totalBytes}",
+        );
+      },
+      onError: (e) {
+        print("Error snapshot: $e");
+      },
+    );
+
+    final result = await uploadTask;
+    print("Finalizó");*/
+
+    // Chequear si existe y borrar
+
+    try {
+      final uploadTask = storageRef
+        .child(cloudPath)
+        .putFile(file, metadata);
+
+      final snapshot = await uploadTask;
+
+      print("Upload OK");
+      print(snapshot.ref.fullPath);
+
+      final url = await snapshot.ref.getDownloadURL();
+      print(url);
+      await state.user!.updatePhotoURL(url);
+      final refreshedUser = FirebaseAuth.instance.currentUser!;
+      state = state.copyWith(user: refreshedUser);
+    } on FirebaseException catch (e) {
+      print("Código: ${e.code}");
+      print("Mensaje: ${e.message}");
+    } catch (e) {
+      print(e);
+    }
+  }
+
+  void _deletePhoto() {
+    if(state.user == null) return;
+    final cloudPath = 'profile-pictures/${state.user!.uid}.jpg';
+    final storageRef = FirebaseStorage.instance.ref();
+    final photoRef = storageRef.child(cloudPath);
+    // Chequear si existe
+    photoRef.delete();
+  }
+
+  Future<void> restoreGooglePhoto() async {
+    if(state.user == null) return;
+    if(!isLogedWithGoogle()) return;
+
+    _deletePhoto();
+    
+    await state.user!.updatePhotoURL(state.googleDefaultPhoto);
+    final refreshedUser = FirebaseAuth.instance.currentUser!;
+    state = state.copyWith(user: refreshedUser);
+  }
+
+  bool userHaveCustomPhoto() {
+    if(state.user == null) return false;
+    if(isLogedWithGoogle()) {
+      return (state.user!.photoURL != state.googleDefaultPhoto);
+    }
+    else {
+      return (state.user!.photoURL != null);
+    }
+  }
+
+  void addGame(UserGame userGame) async {
+
+  final db = FirebaseFirestore.instance;
+
+  if(state.user == null) return;
+
+  final gamesRef = db
+    .collection("userData")
+    .doc(state.user!.uid)
+    .collection("games")
+    .withConverter(
+      fromFirestore: UserGame.fromFirestore,
+      toFirestore: (UserGame userGame, options) => userGame.toFirestore(),
+    )
+    .doc(userGame.gameId.toString());
+    await gamesRef.set(userGame);
+
     state = state.copyWith(
       games: [...?state.games, userGame],
     );
-    int key = await dbHelper.insertUserGame(userGame);
-    userGame.id = key;
-    return key;
   }
 
-  Future<int> removeGame(int userGameId) async {
+  void removeGame(int gameId) async {
+
+    final db  = FirebaseFirestore.instance;
+
+    if(state.user == null) return;
+
+    await db
+      .collection("userData")
+      .doc(state.user!.uid)
+      .collection('games')
+      .doc(gameId.toString())
+      .delete();
+
     state = state.copyWith(
       games: state.games
-          ?.where((game) => game.id != userGameId)
+          ?.where((game) => game.gameId != gameId)
           .toList(),
     );
-    if(state.id == null) return 0;
-    int returnValue = await dbHelper.deleteUserGame(state.id!, userGameId);
-    return returnValue;
   }
 
-  Future<int> updateGame(UserGame userGame) async {
+  void updateGame(UserGame userGame) async {
+
+    final db = FirebaseFirestore.instance;
+
+    if(state.user == null) return;
+
+    final gamesRef = db
+      .collection("userData")
+      .doc(state.user!.uid)
+      .collection("games")
+      .withConverter(
+        fromFirestore: UserGame.fromFirestore,
+        toFirestore: (UserGame userGame, options) => userGame.toFirestore(),
+      )
+      .doc(userGame.gameId.toString());
+    await gamesRef.set(userGame);
 
     final games = [...?state.games];
     final index = games.indexWhere(
-      (game) => game.id == userGame.id,
+      (game) => game.gameId == userGame.gameId,
     );
 
     if (index != -1) {
@@ -124,8 +313,11 @@ class AppUserNotifier extends Notifier<User> {
         games: games,
       );
     }
-
-    return await dbHelper.updateUserGames(userGame);
+    else {
+      state = state.copyWith(
+        games: [...?state.games, userGame],
+      );
+    }
   }
 
 }

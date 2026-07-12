@@ -1,7 +1,7 @@
 
-import 'package:flutter/material.dart';
+/*import 'package:flutter/material.dart';
 
-const List<Color> colors = [
+const List<Color> colors2 = [
   Color.fromRGBO(255, 111, 0, 1),
   Color.fromRGBO(255, 143, 0, 1),
   Color.fromRGBO(255, 160, 0, 1),
@@ -187,7 +187,7 @@ class AppTheme {
   ThemeData getThemeData() {
     return ThemeData(
       brightness: isDark ? Brightness.dark : Brightness.light,
-      colorSchemeSeed: colors[color],
+      colorSchemeSeed: colors2[color],
     );
   }
-}
+}*/
