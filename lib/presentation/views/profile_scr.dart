@@ -10,6 +10,8 @@ import 'package:parcial_1/presentation/providers/app_user_provider.dart';
 import 'package:parcial_1/presentation/widgets/custom_incdec_listtile.dart';
 import 'package:parcial_1/presentation/widgets/custom_input_text.dart';
 import 'package:parcial_1/presentation/widgets/drawer_menu.dart';
+import 'package:parcial_1/presentation/widgets/error_dialog.dart';
+import 'package:parcial_1/presentation/widgets/profile_picture.dart';
 import 'package:parcial_1/presentation/widgets/snack_bar.dart';
 
 class ProfileScr extends ConsumerStatefulWidget {
@@ -25,6 +27,8 @@ class _ProfileScrState extends ConsumerState<ProfileScr> {
 
     final TextEditingController inputUsername = TextEditingController();
     String? inputUsernameError;
+
+    bool uploadingPhoto = false;
 
   @override
   Widget build(BuildContext context) {
@@ -51,16 +55,7 @@ class _ProfileScrState extends ConsumerState<ProfileScr> {
               Spacer(),
               Stack(
                 children: [
-                  CircleAvatar(
-                    radius: 52,
-                    backgroundColor: Colors.white,
-                    child: CircleAvatar(
-                      radius: 50,
-                      backgroundImage: NetworkImage(
-                        localUser.user!.photoURL ?? 'https://raw.githubusercontent.com/kalibrado/js-avatars-images/main/images/Prime%20Video/adult-9.png?raw=true',
-                      ),
-                    ),
-                  ),
+                  ProfilePicture(),
                   Positioned(
                     bottom: 0,
                     right: 0,
@@ -92,55 +87,62 @@ class _ProfileScrState extends ConsumerState<ProfileScr> {
                                         title: Text('Cámara', style: textStyle.titleLarge),
                                         leading: const Icon(Icons.camera_alt),
                                         onTap: () async {
+
                                           final picker = ImagePicker();
                                           final XFile? image = await picker.pickImage(source: ImageSource.camera);
                                           if(image == null) {
+                                            if(!context.mounted) return;
+                                            showErrorDialog(context, 'Error', 'Hubo un error con la cámara');
                                           }
                                           else {
+                                            // Create a reference to Cloud location
+                                            File file = File(image.path);
+                                            if(!context.mounted) return;
+
+                                            setState(() {
+                                              uploadingPhoto = true;
+                                            });
+                                            if (context.canPop()) {
+                                              context.pop();
+                                            }
+
+                                            await localUserNotifier.updatePhoto(file);
+
+                                            setState(() {
+                                              uploadingPhoto = false;
+                                            });
                                           }
-                                          if(!context.mounted) return;
-                                          context.pop();
+
                                         },
                                       ),
                                       ListTile(
                                         title: Text('Galería', style: textStyle.titleLarge),
                                         leading: const Icon(Icons.photo),
                                         onTap: () async {
+
                                           final picker = ImagePicker();
                                           final XFile? image = await picker.pickImage(source: ImageSource.gallery);
                                           if(image == null) {
+                                            if(!context.mounted) return;
+                                            showErrorDialog(context, 'Error', 'Hubo un error con el archivo');
                                           }
                                           else {
-
                                             // Create a reference to Cloud location
                                             File file = File(image.path);
                                             if(!context.mounted) return;
-                                            context.pop();
-                                            await localUserNotifier.updatePhoto(file);
-                                            
-                                            // Listen for state changes, errors, and completion of the upload.
-                                            /*uploadTask.snapshotEvents.listen((TaskSnapshot taskSnapshot) {
-                                              switch (taskSnapshot.state) {
-                                                case TaskState.running:
-                                                  final progress =
-                                                      100.0 * (taskSnapshot.bytesTransferred / taskSnapshot.totalBytes);
-                                                  print("Upload is $progress% complete.");
-                                                  break;
-                                                case TaskState.paused:
-                                                  print("Upload is paused.");
-                                                  break;
-                                                case TaskState.canceled:
-                                                  print("Upload was canceled");
-                                                  break;
-                                                case TaskState.error:
-                                                  print("Upload error");
-                                                  break;
-                                                case TaskState.success:
-                                                  print("Upload is completed.");
-                                                  break;
-                                              }
-                                            });*/
 
+                                            setState(() {
+                                              uploadingPhoto = true;
+                                            });
+                                            if (context.canPop()) {
+                                              context.pop();
+                                            }
+
+                                            await localUserNotifier.updatePhoto(file);
+
+                                            setState(() {
+                                              uploadingPhoto = false;
+                                            });
                                           }
 
                                         },
@@ -150,13 +152,11 @@ class _ProfileScrState extends ConsumerState<ProfileScr> {
                                           title: Text('Restaurar', style: textStyle.titleLarge),
                                           leading: const Icon(Icons.restore_sharp),
                                           onTap: () async {
-                                            print(' ---------- TEST 1');
-                                            // CHEQUEAR LOS MENSAJES QUE SALEN AL EJECUTAR:
                                             await localUserNotifier.restoreGooglePhoto();
-                                            print(' ---------- TEST 2');
                                             if(!context.mounted) return;
-                                            print(' ---------- TEST 3');
-                                            context.pop();
+                                            if (context.canPop()) {
+                                              context.pop();
+                                            }
                                           },
                                         )
                                         : null,
@@ -167,21 +167,6 @@ class _ProfileScrState extends ConsumerState<ProfileScr> {
                               );
                             },
                           );
-                          //final picker = ImagePicker();
-                          // Pick an image.
-                          //final XFile? image = await picker.pickImage(source: ImageSource.gallery);
-                          // Capture a photo.
-                          //final XFile? photo = await picker.pickImage(source: ImageSource.camera);
-                          // Pick a video.
-                          //final XFile? galleryVideo = await picker.pickVideo(source: ImageSource.gallery);
-                          // Capture a video.
-                          //final XFile? cameraVideo = await picker.pickVideo(source: ImageSource.camera);
-                          // Pick multiple images.
-                          //final List<XFile> images = await picker.pickMultiImage();
-                          // Pick singe image or video.
-                          //final XFile? media = await picker.pickMedia();
-                          // Pick multiple images and videos.
-                          //final List<XFile> medias = await picker.pickMultipleMedia();
                         },
                       ),
                     ),
@@ -196,6 +181,15 @@ class _ProfileScrState extends ConsumerState<ProfileScr> {
               Spacer(),
             ]),
           ),
+          if(uploadingPhoto) ...[
+            SizedBox(
+              width: 380, // Limits the width
+              child: LinearProgressIndicator(
+              ),
+            ),
+            SizedBox(height: 10),
+            Text('Subiendo imagen (${localUser.bytesTransferred} de ${localUser.totalBytes} bytes)...'),
+          ],
           Divider(),
           const SizedBox(height: 20),
           CustomInputText(
@@ -242,7 +236,9 @@ class _ProfileScrState extends ConsumerState<ProfileScr> {
                       actions: <Widget>[
                         OutlinedButton(
                           onPressed: () {
-                            context.pop();
+                            if (context.canPop()) {
+                              context.pop();
+                            }
                           },
                           child: const Text('Aceptar'),
                         ),
@@ -257,12 +253,15 @@ class _ProfileScrState extends ConsumerState<ProfileScr> {
                 child: Text('Aplicar'),
                 onPressed: () async {
 
-                  localUserNotifier.changeAge(localUser.age);
+                  bool nameSuccess = false;
+                  bool ageSuccess = false;
 
                   if(inputUsername.text.isNotEmpty) {
-                    await localUserNotifier.changeDisplayName(inputUsername.text);
+                    nameSuccess = await localUserNotifier.changeDisplayName(inputUsername.text);
+                    ageSuccess = localUserNotifier.changeAge(localUser.age);
                   }
 
+                  if(!context.mounted) return;
                   setState(() {
                     if(inputUsername.text.isEmpty) {
                       inputUsernameError = 'El nombre de usuario no puede estar vacío.';
@@ -271,6 +270,18 @@ class _ProfileScrState extends ConsumerState<ProfileScr> {
                       inputUsernameError = null;
                     }
                   });
+                  if(nameSuccess && ageSuccess) {
+                    showSnackBar(context, 'Cambios aplicados!', 3000);
+                  }
+                  else if(nameSuccess && !ageSuccess) {
+                    showSnackBar(context, 'La edad no pudo ser cambiada!', 3000);
+                  }
+                  else if(!nameSuccess && ageSuccess) {
+                    showSnackBar(context, 'El nombre no pudo ser cambiado!', 3000);
+                  }
+                  else {
+                    showSnackBar(context, 'Los cambios no fueron aplicados!', 3000);
+                  }
 
                 },
               ),

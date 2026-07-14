@@ -10,7 +10,9 @@ final appConfigProvider = StateNotifierProvider<AppConfigNotifier, LocalConfig>(
 });
 
 class AppConfigNotifier extends StateNotifier<LocalConfig> {
-  AppConfigNotifier() : super(LocalConfig(colorIndex: 8, darkMode: true, listPaging: 10));
+  AppConfigNotifier() : super(defaultLocalConfig) {
+    loadConfig();
+  }
 
   final SharedPreferencesAsync asyncPrefs = SharedPreferencesAsync();
 
@@ -25,19 +27,15 @@ class AppConfigNotifier extends StateNotifier<LocalConfig> {
   }
 
   Future<void> increaseListPaging() async {
-    state.listPaging ++;
-    if(state.listPaging > 50) {
-      state.listPaging = 50;
-    }
-    await asyncPrefs.setInt('config_listpaging', state.listPaging);
+    final newValue = (state.listPaging + 1).clamp(5, 50);
+    state = state.copyWith(listPaging: newValue);
+    await asyncPrefs.setInt('config_listpaging', newValue);
   }
 
   Future<void> decreaseListPaging() async {
-    state.listPaging --;
-    if(state.listPaging < 5) {
-      state.listPaging = 5;
-    }
-    await asyncPrefs.setInt('config_listpaging', state.listPaging);
+    final newValue = (state.listPaging - 1).clamp(5, 50);
+    state = state.copyWith(listPaging: newValue);
+    await asyncPrefs.setInt('config_listpaging', newValue);
   }
 
   Future<void> loadConfig() async {

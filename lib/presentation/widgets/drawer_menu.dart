@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:parcial_1/presentation/providers/app_user_provider.dart';
+import 'package:parcial_1/presentation/widgets/profile_picture.dart';
 
 class DrawerMenu extends ConsumerWidget {
   const DrawerMenu({super.key});
@@ -23,12 +24,7 @@ class DrawerMenu extends ConsumerWidget {
             ),
             child: Column(
               children: [
-                Image.network(
-                  'https://raw.githubusercontent.com/kalibrado/js-avatars-images/main/images/Prime Video/adult-9.png?raw=true', 
-                  width: 100,
-                  height: 100,
-                  fit: BoxFit.cover,
-                ),
+                ProfilePicture(width: 100, height: 100),
                 const SizedBox(height: 10),
                 Text(ref.watch(appUserProvider.notifier).getDisplayName()),
               ],

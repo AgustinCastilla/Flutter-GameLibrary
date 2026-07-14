@@ -65,10 +65,6 @@ NewsApiService._();
 
   final json = jsonDecode(response.body);
 
-  print("Status: ${response.statusCode}");
-  print("Headers: ${response.headers}");
-  print("Body: ${response.body}");
-
   return (json["articles"] as List)
     .map((e) => NewsArticle.fromJson(e))
     .toList();

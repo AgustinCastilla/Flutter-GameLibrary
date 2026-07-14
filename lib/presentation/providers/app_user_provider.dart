@@ -65,13 +65,10 @@ class AppUserNotifier extends Notifier<LocalUser> {
 
       await docRef.set(newUser);
 
-      print(' ----- TEST 10: "${user.photoURL}"');
-
       state = newUser;
       state = state.copyWith(
         user: user,
       );
-      print(' ----- TEST 11: "${state.googleDefaultPhoto}"');
     }
   
   }
@@ -150,17 +147,50 @@ class AppUserNotifier extends Notifier<LocalUser> {
     return true;
   }
 
+  UploadTask? startPhotoUpload(File file) {
+    if (state.user == null) return null;
+
+    final cloudPath = 'profile-pictures/${state.user!.uid}.jpg';
+
+    final metadata = SettableMetadata(
+      contentType: 'image/jpeg',
+    );
+
+    return FirebaseStorage.instance
+      .ref()
+      .child(cloudPath)
+      .putFile(file, metadata);
+  }
+
+  Future<void> finishPhotoUpload(UploadTask uploadTask) async {
+    final snapshot = await uploadTask;
+
+    final url = await snapshot.ref.getDownloadURL();
+
+    await state.user!.updatePhotoURL(url);
+
+    await FirebaseAuth.instance.currentUser?.reload();
+
+    state = state.copyWith(
+      user: FirebaseAuth.instance.currentUser,
+    );
+  }
+
   Future<void> updatePhoto(File file) async {
 
     if(state.user == null) return;
+        
+    state = state.copyWith(
+      uploading: true,
+      progress: 0,
+      bytesTransferred: 0,
+      totalBytes: 0,
+    );
 
     // Create a reference to Cloud location
     final cloudPath = 'profile-pictures/${state.user!.uid}.jpg';
-    print(' ----- TEST 4: "$cloudPath"');
 
-    final storage = FirebaseStorage.instance;
-
-    print(' ----- TEST 4: "${storage.bucket}"');
+    //final storage = FirebaseStorage.instance;
 
     // Create the file metadata
     final metadata = SettableMetadata(contentType: "image/jpeg");
@@ -168,48 +198,51 @@ class AppUserNotifier extends Notifier<LocalUser> {
     // Create a reference to the Firebase Storage bucket
     final storageRef = FirebaseStorage.instance.ref();
 
-    // Upload file and metadata to the path
-    /*final uploadTask = storageRef
-        .child(cloudPath)
-        .putFile(file, metadata);
-
-    uploadTask.snapshotEvents.listen(
-      (snapshot) {
-        print(
-          "Estado: ${snapshot.state} "
-          "${snapshot.bytesTransferred}/${snapshot.totalBytes}",
-        );
-      },
-      onError: (e) {
-        print("Error snapshot: $e");
-      },
-    );
-
-    final result = await uploadTask;
-    print("Finalizó");*/
-
-    // Chequear si existe y borrar
-
     try {
+
       final uploadTask = storageRef
         .child(cloudPath)
         .putFile(file, metadata);
 
+      uploadTask.snapshotEvents.listen((snapshot) {
+        state = state.copyWith(
+          uploading: true,
+          progress: snapshot.bytesTransferred / snapshot.totalBytes,
+          uploadState: snapshot.state,
+          bytesTransferred: snapshot.bytesTransferred,
+          totalBytes: snapshot.totalBytes,
+        );
+      });
+
       final snapshot = await uploadTask;
 
-      print("Upload OK");
-      print(snapshot.ref.fullPath);
-
       final url = await snapshot.ref.getDownloadURL();
-      print(url);
       await state.user!.updatePhotoURL(url);
       final refreshedUser = FirebaseAuth.instance.currentUser!;
-      state = state.copyWith(user: refreshedUser);
+
+      state = state.copyWith(
+        user: refreshedUser,
+        uploading: false,
+        progress: 1,
+        uploadState: TaskState.success,
+      );
+
+    // ignore: unused_catch_clause
     } on FirebaseException catch (e) {
-      print("Código: ${e.code}");
-      print("Mensaje: ${e.message}");
+      state = state.copyWith(
+        uploading: false,
+        progress: 0,
+        uploadState: TaskState.error,
+      );
+      //print("Código: ${e.code}");
+      //print("Mensaje: ${e.message}");
     } catch (e) {
-      print(e);
+      state = state.copyWith(
+        uploading: false,
+        progress: 0,
+        uploadState: TaskState.error,
+      );
+      //print(e);
     }
   }
 

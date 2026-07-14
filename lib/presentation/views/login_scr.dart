@@ -7,6 +7,7 @@ import 'package:parcial_1/presentation/providers/app_localconfig_provider.dart';
 import 'package:parcial_1/presentation/providers/app_user_provider.dart';
 import 'package:parcial_1/presentation/widgets/custom_input_text.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:parcial_1/presentation/widgets/error_dialog.dart';
 
 class LoginScr extends ConsumerStatefulWidget {
   const LoginScr({super.key});
@@ -92,54 +93,48 @@ class _LoginScrState extends ConsumerState<LoginScr> {
                   _passwordErrorText = null;
                 });
 
-                bool loginStatus;
+                bool successLogin = false;
                 try {
                   final credential = await FirebaseAuth.instance.signInWithEmailAndPassword(
                     email: _inputName.text,
                     password: _inputPassword.text
                   );
-                  if(credential.user == null) { }
+                  if (!context.mounted) return;
+                  if(credential.user == null) {
+                    showErrorDialog(context, 'Error', 'Hubo un error desconocido intentando iniciar sesión.');
+                  }
                   else {
+                    successLogin = true;
                     ref.watch(appUserProvider.notifier).localLogin(credential.user!);
                   }
-                  loginStatus = true;
+                  //loginStatus = true;
                 } on FirebaseAuthException catch (e) {
-                  if (e.code == 'user-not-found') {
-                    loginStatus = false;
-                  } else if (e.code == 'wrong-password') {
-                    loginStatus = false;
+                  
+                  if (e.code == 'invalid-email') {
+                    showErrorDialog(context, 'Error', 'El email ingresado es inválido.');
+                  } else if (e.code == 'user-disabled') {
+                    showErrorDialog(context, 'Error', 'El email ingresado está deshabilitado.');
+                  } else if (e.code == 'too-many-requests') {
+                    showErrorDialog(context, 'Error', 'Ha realizado muchas peticiones en poco tiempo.\nReintente más tarde.');
+                  } else if (e.code == 'user-token-expired') {
+                    showErrorDialog(context, 'Error', 'La conexión ha caducado.\nReinicie la aplicación.');
+                  } else if (e.code == 'network-request-failed') {
+                    showErrorDialog(context, 'Error', 'No se ha podido establecer conexión con el servidor.\nRevise su conexión.');
+                  } else if (e.code == 'invalid-credential') {
+                    showErrorDialog(context, 'Error', 'El email o la contraseña son inválidos.');
+                  } else if (e.code == 'woperation-not-allowed') {
+                    showErrorDialog(context, 'Error', 'La operación ha sido denegada.\nSu email o contraseña están deshabilitados.');
                   } else {
-                    loginStatus = false;
+                    showErrorDialog(context, 'Error', 'Hubo un error desconocido intentando iniciar sesión.\nError: ${e.code}');
                   }
                 }
-
-                if (!context.mounted) return;
 
                 setState(() {
                   _verifying = false;
                 });
-
-                if(loginStatus == false) {
-                  showDialog(
-                    context: context,
-                    builder: (_) => AlertDialog(
-                      title: const Text('Error'),
-                      content: const Text('Usuario o contraseña incorrectos.'),
-                      actions: <Widget>[
-                        OutlinedButton(
-                          onPressed: () {
-                            context.pop();
-                          },
-                          child: const Text('Aceptar'),
-                        ),
-                      ],
-                    ),
-                  );
-
-                  return;
+                if(successLogin) {
+                  context.go('/home');
                 }
-
-                context.go('/home');
               },
               child: Text('Ingresar'),
             ),
@@ -150,63 +145,59 @@ class _LoginScrState extends ConsumerState<LoginScr> {
               child: const Text('Google Account'),
               onPressed: () async {
 
-                bool loginStatus = false;
+                bool googleStatus = false;
+                bool successLogin = false;
 
                 setState(() {
                   _verifying = true;
                 });
-                
-                await GoogleSignIn.instance.initialize(
-                  serverClientId: '874303186101-d8b2oq1scdqfl9umgipvgfed0ttn86ti.apps.googleusercontent.com',
-                );
 
-                //Future<UserCredential> signInWithGoogle() async {
-                // Trigger the authentication flow
-                final GoogleSignInAccount googleUser = await GoogleSignIn.instance.authenticate();
-
-                // Obtain the auth details from the request
-                final GoogleSignInAuthentication googleAuth = googleUser.authentication;
-
-                // Create a new credential
-                final authCredential = GoogleAuthProvider.credential(idToken: googleAuth.idToken);
-
-                // Once signed in, return the UserCredential
-                final credential = await FirebaseAuth.instance.signInWithCredential(authCredential);
-
-                if(credential.user != null) {
-                  ref.watch(appUserProvider.notifier).localLogin(credential.user!);
-                  loginStatus = true;
-                }
-
-                if (!context.mounted) return;
-
-                setState(() {
-                  _verifying = false;
-                });
-
-                if(loginStatus == false) {
-                  showDialog(
-                    context: context,
-                    builder: (_) => AlertDialog(
-                      title: const Text('Error'),
-                      content: const Text('No se pudo iniciar sesión.'),
-                      actions: <Widget>[
-                        OutlinedButton(
-                          onPressed: () {
-                            context.pop();
-                          },
-                          child: const Text('Aceptar'),
-                        ),
-                      ],
-                    ),
+                try {
+                  await GoogleSignIn.instance.initialize(
+                    serverClientId: '874303186101-d8b2oq1scdqfl9umgipvgfed0ttn86ti.apps.googleusercontent.com',
                   );
+                  // Trigger the authentication flow
+                  final GoogleSignInAccount googleUser = await GoogleSignIn.instance.authenticate();
 
-                  return;
+                  // Obtain the auth details from the request
+                  final GoogleSignInAuthentication googleAuth = googleUser.authentication;
+
+                  // Create a new credential
+                  final authCredential = GoogleAuthProvider.credential(idToken: googleAuth.idToken);
+
+                  // Once signed in, return the UserCredential
+                  final credential = await FirebaseAuth.instance.signInWithCredential(authCredential);
+
+                  googleStatus = true;
+
+                  if (!context.mounted) return;
+                  if(credential.user == null) {
+                    showErrorDialog(context, 'Error', 'Hubo un error desconocido intentando iniciar sesión.');
+                  }
+                  else {
+                    successLogin = true;
+                    ref.watch(appUserProvider.notifier).localLogin(credential.user!);
+                  }
+
+                  setState(() {
+                    _verifying = false;
+                  });
+                  if(successLogin) {
+                    context.go('/home');
+                  }
+                }
+                catch (e) {
+                  setState(() {
+                    _verifying = false;
+                  });
+                  if(googleStatus == false) {
+                    showErrorDialog(context, 'Error', 'No se pudo conectar con los servidores de Google\nError: $e.');
+                  }
+                  else {
+                    showErrorDialog(context, 'Error', 'Hubo un error desconocido intentando iniciar sesión.\nError: $e.');
+                  }
                 }
 
-                context.go('/home');
-
-              //}
               },
             ),
             Spacer(flex: 2),

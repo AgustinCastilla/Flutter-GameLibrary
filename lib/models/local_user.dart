@@ -2,6 +2,7 @@
 //import 'package:parcial_1/core/database/database_helper.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_storage/firebase_storage.dart';
 import 'package:parcial_1/models/user_game.dart';
 import 'package:collection/collection.dart';
 
@@ -15,12 +16,22 @@ class LocalUser {
   int age;
   String? googleDefaultPhoto;
   List<UserGame>? games;
+  bool? uploading;
+  double? progress;
+  TaskState? uploadState;
+  int? bytesTransferred;
+  int? totalBytes;
 
   LocalUser({
     this.user,
     required this.age,
     this.googleDefaultPhoto,
     this.games,
+    this.uploading,
+    this.progress,
+    this.uploadState,
+    this.bytesTransferred,
+    this.totalBytes,
   });
 
   LocalUser copyWith({
@@ -28,12 +39,22 @@ class LocalUser {
     int? age,
     String? googleDefaultPhoto,
     List<UserGame>? games,
+    bool? uploading,
+    double? progress,
+    TaskState? uploadState,
+    int? bytesTransferred,
+    int? totalBytes,
   }) {
     return LocalUser(
       user: user ?? this.user,
       age: age ?? this.age,
       googleDefaultPhoto: googleDefaultPhoto ?? this.googleDefaultPhoto,
       games: games ?? this.games,
+      uploading: uploading ?? this.uploading,
+      progress: progress ?? this.progress,
+      uploadState: uploadState ?? this.uploadState,
+      bytesTransferred: bytesTransferred ?? this.bytesTransferred,
+      totalBytes: totalBytes ?? this.totalBytes,
     );
   }
 
